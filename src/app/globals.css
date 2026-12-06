@@ -1,0 +1,24 @@
+/* 화이트 테마: 컴퓨터가 다크 모드여도 흰 배경으로 보인다. */
+:root {
+  --background: #ffffff;
+  --foreground: #1b1f24;
+  --card: #ffffff;
+  --subtle: #f6f7f9;
+  --border: #e4e7eb;
+  --muted: #5b6470;
+  --accent: #14804a;
+  --accent-soft: #e8f5ee;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+}

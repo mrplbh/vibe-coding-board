@@ -1,0 +1,31 @@
+.actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.action {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.action:hover {
+  background: var(--subtle);
+}
+
+.danger {
+  color: #b42318;
+}
+
+.danger:hover {
+  border-color: #f3b8b2;
+  background: #fdecec;
+}

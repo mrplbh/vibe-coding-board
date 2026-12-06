@@ -1,0 +1,95 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(6px);
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 12px 20px;
+}
+
+.logo {
+  color: var(--foreground);
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-decoration: none;
+  word-break: keep-all;
+}
+
+.nav {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.user {
+  margin-right: 4px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.user strong {
+  color: var(--foreground);
+}
+
+.link,
+.button {
+  padding: 7px 12px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.link {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--foreground);
+}
+
+.link:hover {
+  background: var(--subtle);
+}
+
+.button {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+}
+
+/* 아주 좁은 화면에서는 여백을 줄여 버튼이 잘리지 않게 한다. */
+@media (max-width: 360px) {
+  .inner {
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .nav {
+    gap: 4px;
+  }
+
+  .link,
+  .button {
+    padding: 6px 8px;
+    font-size: 0.85rem;
+  }
+}
+
+.placeholder {
+  display: inline-block;
+  width: 140px;
+  height: 34px;
+}
