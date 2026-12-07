@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import PasswordInput from "@/components/PasswordInput";
 import SubmitButton from "@/components/SubmitButton";
 import styles from "@/components/form.module.css";
 import { initialFormState } from "@/lib/form-state";
@@ -19,7 +20,7 @@ export default function SignupForm() {
       </label>
       <label className={styles.field}>
         비밀번호
-        <input name="password" type="password" autoComplete="new-password" minLength={6} required />
+        <PasswordInput name="password" autoComplete="new-password" minLength={6} required />
         <span className={styles.hint}>6자 이상</span>
       </label>
       <label className={styles.field}>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import PasswordInput from "@/components/PasswordInput";
 import SubmitButton from "@/components/SubmitButton";
 import styles from "@/components/form.module.css";
 import { initialFormState } from "@/lib/form-state";
@@ -18,7 +19,7 @@ export default function LoginForm() {
       </label>
       <label className={styles.field}>
         비밀번호
-        <input name="password" type="password" autoComplete="current-password" required />
+        <PasswordInput name="password" autoComplete="current-password" required />
       </label>
       <SubmitButton pendingText="로그인하는 중…">로그인</SubmitButton>
     </form>

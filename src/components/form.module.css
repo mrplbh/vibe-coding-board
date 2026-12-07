@@ -59,6 +59,37 @@
   border-color: var(--accent);
 }
 
+.passwordWrap {
+  position: relative;
+  display: block;
+}
+
+.field .passwordWrap input {
+  padding-right: 72px;
+}
+
+.passwordToggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  padding: 4px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.passwordToggle:hover,
+.passwordToggle:focus-visible {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
 .hint {
   color: var(--muted);
   font-size: 0.8rem;
