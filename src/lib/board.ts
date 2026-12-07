@@ -14,8 +14,8 @@ export async function getBoard() {
     prisma.post.count(),
     prisma.comment.count(),
     prisma.post.findMany({
-      // 새 글이 맨 위에 보이도록 최신순으로 보여준다.
-      orderBy: { id: "desc" },
+      // 생성일시 기준 최신순(내림차순). 같은 시각이면 나중에 쓴 글(id 큰 것)이 위로 온다.
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       include: {
         member: author,
         comments: { orderBy: { id: "asc" }, include: { member: author } },
