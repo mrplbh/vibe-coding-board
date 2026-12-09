@@ -25,12 +25,15 @@ model Post {
   memberId  BigInt    @map("member_id")
   title     String
   content   String
+  // notice(공지) · free(자유) · question(질문) · tip(팁). DB에 check 제약이 걸려 있다.
+  category  String    @default("free")
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
   member    Member    @relation(fields: [memberId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "posts_member_id_fkey")
   comments  Comment[]
 
   @@index([memberId], map: "posts_member_id_idx")
+  @@index([category, createdAt(sort: Desc)], map: "posts_category_created_at_idx")
   @@map("posts")
 }
 

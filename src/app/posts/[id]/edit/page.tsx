@@ -39,6 +39,8 @@ async function EditPostForm({ params }: { params: PageProps<"/posts/[id]/edit">[
       action={updatePost.bind(null, post.id)}
       submitLabel="수정하기"
       pendingLabel="저장하는 중…"
+      isAdmin={member.isAdmin}
+      defaultCategory={post.category}
       defaultTitle={post.title}
       defaultContent={post.content}
     />

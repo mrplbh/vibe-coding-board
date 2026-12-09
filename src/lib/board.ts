@@ -1,38 +1,66 @@
 import "server-only";
+import type { Prisma } from "@prisma/client";
 import { getPrisma } from "./prisma";
+import { isCategory, type ListQuery, type Sort } from "./list-query";
 
 const author = { select: { nickname: true, role: true } } as const;
 
 export const TITLE_MAX = 100;
 export const CONTENT_MAX = 5000;
 
-export async function getBoard() {
+// 같은 값이면 나중에 쓴 글(id 큰 것)이 위로 오도록 id를 마지막 기준으로 둔다.
+const ORDER_BY: Record<Sort, Prisma.PostOrderByWithRelationInput[]> = {
+  latest: [{ createdAt: "desc" }, { id: "desc" }],
+  oldest: [{ createdAt: "asc" }, { id: "asc" }],
+  comments: [{ comments: { _count: "desc" } }, { createdAt: "desc" }, { id: "desc" }],
+  title: [{ title: "asc" }, { id: "desc" }],
+};
+
+export async function getBoard(query: ListQuery) {
   const prisma = getPrisma();
 
-  const [memberCount, postCount, commentCount, posts] = await Promise.all([
+  // 검색어는 제목·내용에서 대소문자 구분 없이 찾는다.
+  const where: Prisma.PostWhereInput = {
+    ...(query.category && { category: query.category }),
+    ...(query.q && {
+      OR: [
+        { title: { contains: query.q, mode: "insensitive" } },
+        { content: { contains: query.q, mode: "insensitive" } },
+      ],
+    }),
+  };
+
+  // 현재 페이지 목록과 같은 조건의 전체 개수를 동시에 조회한다.
+  const [memberCount, postCount, commentCount, posts, total] = await Promise.all([
     prisma.member.count(),
     prisma.post.count(),
     prisma.comment.count(),
     prisma.post.findMany({
-      // 생성일시 기준 최신순(내림차순). 같은 시각이면 나중에 쓴 글(id 큰 것)이 위로 온다.
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      where,
+      orderBy: ORDER_BY[query.sort],
+      skip: (query.page - 1) * query.pageSize,
+      take: query.pageSize,
       include: {
         member: author,
         comments: { orderBy: { id: "asc" }, include: { member: author } },
       },
     }),
+    prisma.post.count({ where }),
   ]);
 
   return {
     memberCount,
     postCount,
     commentCount,
+    total,
+    totalPages: Math.max(1, Math.ceil(total / query.pageSize)),
     // bigint id는 화면에 그대로 넘길 수 없어서 number로 바꾼다.
     posts: posts.map((post) => ({
       id: Number(post.id),
       memberId: Number(post.memberId),
       title: post.title,
       content: post.content,
+      category: post.category,
       createdAt: post.createdAt,
       isEdited: post.updatedAt.getTime() - post.createdAt.getTime() > 1000,
       nickname: post.member.nickname,
@@ -52,7 +80,7 @@ export async function getPostForEdit(id: number) {
   if (!Number.isSafeInteger(id) || id <= 0) return null;
   const post = await getPrisma().post.findUnique({
     where: { id: BigInt(id) },
-    select: { id: true, memberId: true, title: true, content: true },
+    select: { id: true, memberId: true, title: true, content: true, category: true },
   });
   if (!post) return null;
   return {
@@ -60,11 +88,15 @@ export async function getPostForEdit(id: number) {
     memberId: Number(post.memberId),
     title: post.title,
     content: post.content,
+    category: post.category,
   };
 }
 
-// 제목·내용 검사. 문제가 있으면 안내 문구를, 없으면 null을 돌려준다.
-export function validatePost(title: string, content: string) {
+// 분류·제목·내용 검사. 문제가 있으면 안내 문구를, 없으면 null을 돌려준다.
+// 공지는 관리자만 쓸 수 있다.
+export function validatePost(category: string, title: string, content: string, isAdmin: boolean) {
+  if (!isCategory(category)) return "분류를 선택해 주세요.";
+  if (category === "notice" && !isAdmin) return "공지는 관리자만 쓸 수 있어요.";
   if (!title) return "제목을 입력해 주세요.";
   if (title.length > TITLE_MAX) return `제목은 ${TITLE_MAX}자 이하로 입력해 주세요.`;
   if (!content) return "내용을 입력해 주세요.";

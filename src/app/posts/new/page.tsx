@@ -13,7 +13,9 @@ async function NewPostForm() {
   const member = await getCurrentMember();
   if (!member) redirect("/login");
 
-  return <PostForm action={createPost} submitLabel="등록하기" pendingLabel="등록하는 중…" />;
+  return (
+    <PostForm action={createPost} submitLabel="등록하기" pendingLabel="등록하는 중…" isAdmin={member.isAdmin} />
+  );
 }
 
 export default function NewPostPage() {

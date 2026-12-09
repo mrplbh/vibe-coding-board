@@ -23,14 +23,17 @@ export async function updatePost(
     return { error: "내가 쓴 글만 수정할 수 있어요." };
   }
 
+  const category = text(formData, "category");
   const title = text(formData, "title");
   const content = text(formData, "content");
-  const problem = validatePost(title, content);
-  if (problem) return { error: problem, values: { title, content } };
+  // 이미 공지인 글은 작성자가 분류를 그대로 두고 고칠 수 있다.
+  const canUseNotice = member.isAdmin || post.category === "notice";
+  const problem = validatePost(category, title, content, canUseNotice);
+  if (problem) return { error: problem, values: { category, title, content } };
 
   await getPrisma().post.update({
     where: { id: BigInt(post.id) },
-    data: { title, content, updatedAt: new Date() },
+    data: { category, title, content, updatedAt: new Date() },
   });
 
   revalidatePath("/");

@@ -12,13 +12,14 @@ export async function createPost(_prev: FormState, formData: FormData): Promise<
   const member = await getCurrentMember();
   if (!member) redirect("/login");
 
+  const category = text(formData, "category");
   const title = text(formData, "title");
   const content = text(formData, "content");
-  const problem = validatePost(title, content);
-  if (problem) return { error: problem, values: { title, content } };
+  const problem = validatePost(category, title, content, member.isAdmin);
+  if (problem) return { error: problem, values: { category, title, content } };
 
   await getPrisma().post.create({
-    data: { memberId: BigInt(member.id), title, content },
+    data: { memberId: BigInt(member.id), category, title, content },
   });
 
   revalidatePath("/");

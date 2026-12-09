@@ -36,6 +36,7 @@
 }
 
 .field input,
+.field select,
 .field textarea {
   width: 100%;
   padding: 10px 12px;
@@ -54,6 +55,7 @@
 }
 
 .field input:focus,
+.field select:focus,
 .field textarea:focus {
   outline: 2px solid var(--accent-soft);
   border-color: var(--accent);
