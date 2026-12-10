@@ -27,6 +27,7 @@ async function UserMenu() {
       <span className={styles.user}>
         <strong>{member.nickname}</strong> 님
       </span>
+      {member.isAdmin && <Link href="/admin" className={styles.link}>관리자</Link>}
       <Link href="/posts/new" className={styles.button}>글쓰기</Link>
       <form action={logout}>
         <button type="submit" className={styles.link}>로그아웃</button>

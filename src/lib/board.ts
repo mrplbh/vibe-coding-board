@@ -19,8 +19,9 @@ const ORDER_BY: Record<Sort, Prisma.PostOrderByWithRelationInput[]> = {
 export async function getBoard(query: ListQuery) {
   const prisma = getPrisma();
 
-  // 검색어는 제목·내용에서 대소문자 구분 없이 찾는다.
+  // 삭제(숨김)된 글은 빼고, 검색어는 제목·내용에서 대소문자 구분 없이 찾는다.
   const where: Prisma.PostWhereInput = {
+    deletedAt: null,
     ...(query.category && { category: query.category }),
     ...(query.q && {
       OR: [
@@ -33,8 +34,8 @@ export async function getBoard(query: ListQuery) {
   // 현재 페이지 목록과 같은 조건의 전체 개수를 동시에 조회한다.
   const [memberCount, postCount, commentCount, posts, total] = await Promise.all([
     prisma.member.count(),
-    prisma.post.count(),
-    prisma.comment.count(),
+    prisma.post.count({ where: { deletedAt: null } }),
+    prisma.comment.count({ where: { post: { deletedAt: null } } }),
     prisma.post.findMany({
       where,
       orderBy: ORDER_BY[query.sort],
@@ -75,11 +76,11 @@ export async function getBoard(query: ListQuery) {
   };
 }
 
-// 수정 화면에 필요한 필드만 돌려준다. 없으면 null.
+// 수정 화면에 필요한 필드만 돌려준다. 없거나 삭제된 글이면 null.
 export async function getPostForEdit(id: number) {
   if (!Number.isSafeInteger(id) || id <= 0) return null;
-  const post = await getPrisma().post.findUnique({
-    where: { id: BigInt(id) },
+  const post = await getPrisma().post.findFirst({
+    where: { id: BigInt(id), deletedAt: null },
     select: { id: true, memberId: true, title: true, content: true, category: true },
   });
   if (!post) return null;

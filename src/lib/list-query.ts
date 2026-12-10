@@ -36,11 +36,11 @@ export type ListQuery = {
 
 type RawParams = Record<string, string | string[] | undefined>;
 
-function first(value: string | string[] | undefined) {
+export function first(value: string | string[] | undefined) {
   return (Array.isArray(value) ? value[0] : value) ?? "";
 }
 
-function positiveInt(value: string, fallback: number) {
+export function positiveInt(value: string, fallback: number) {
   const n = Number(value);
   return Number.isSafeInteger(n) && n > 0 ? n : fallback;
 }

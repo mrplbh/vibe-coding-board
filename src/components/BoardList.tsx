@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import BoardControls from "@/components/BoardControls";
 import DeletePostButton from "@/components/DeletePostButton";
+import Pager from "@/components/Pager";
 import controlStyles from "@/components/board-controls.module.css";
 import actionStyles from "@/components/post-actions.module.css";
 import styles from "@/app/page.module.css";
@@ -14,7 +15,6 @@ import {
   categoryLabel,
   hasConditions,
   parseListQuery,
-  type ListQuery,
 } from "@/lib/list-query";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -31,42 +31,6 @@ function Author({ nickname, isAdmin }: { nickname: string; isAdmin: boolean }) {
       {nickname}
       {isAdmin && <span className={styles.badge}>관리자</span>}
     </span>
-  );
-}
-
-// 현재 페이지 앞뒤로 최대 2개씩 번호를 보여 준다.
-function pageNumbers(page: number, totalPages: number) {
-  const start = Math.max(1, Math.min(page - 2, totalPages - 4));
-  const end = Math.min(totalPages, start + 4);
-  return Array.from({ length: end - start + 1 }, (_, i) => start + i);
-}
-
-function Pager({ basePath, query, totalPages }: { basePath: string; query: ListQuery; totalPages: number }) {
-  if (totalPages <= 1) return null;
-  const href = (page: number) => buildListHref(basePath, { ...query, page });
-  const prev = query.page > 1;
-  const next = query.page < totalPages;
-
-  return (
-    <nav aria-label="페이지">
-      <ul className={controlStyles.pager}>
-        <li>
-          {prev ? <Link href={href(query.page - 1)}>이전</Link> : <span className={controlStyles.disabled}>이전</span>}
-        </li>
-        {pageNumbers(query.page, totalPages).map((n) => (
-          <li key={n}>
-            {n === query.page ? (
-              <span aria-current="page">{n}</span>
-            ) : (
-              <Link href={href(n)}>{n}</Link>
-            )}
-          </li>
-        ))}
-        <li>
-          {next ? <Link href={href(query.page + 1)}>다음</Link> : <span className={controlStyles.disabled}>다음</span>}
-        </li>
-      </ul>
-    </nav>
   );
 }
 
@@ -163,7 +127,11 @@ async function Board({ basePath, searchParams }: { basePath: string; searchParam
           );
         })}
       </ul>
-      <Pager basePath={basePath} query={query} totalPages={board.totalPages} />
+      <Pager
+        page={query.page}
+        totalPages={board.totalPages}
+        href={(page) => buildListHref(basePath, { ...query, page })}
+      />
     </>
   );
 }

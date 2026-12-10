@@ -9,7 +9,7 @@ export default function DeletePostButton({ postId }: { postId: number }) {
     <form
       action={deletePost}
       onSubmit={(event) => {
-        if (!window.confirm("이 글을 삭제할까요? 댓글도 함께 지워지고 되돌릴 수 없어요.")) {
+        if (!window.confirm("이 글을 삭제할까요? 목록에서 사라지며, 관리자만 되살릴 수 있어요.")) {
           event.preventDefault();
         }
       }}
