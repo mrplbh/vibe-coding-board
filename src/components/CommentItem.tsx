@@ -21,8 +21,16 @@ const koreanTime = new Intl.DateTimeFormat("ko-KR", {
   timeStyle: "short",
 });
 
-// 댓글 한 개. 작성자(또는 관리자)에게는 수정·삭제 버튼이 보인다.
-export default function CommentItem({ comment, canEdit }: { comment: Comment; canEdit: boolean }) {
+// 댓글 한 개. 수정 버튼은 작성자 본인에게만, 삭제 버튼은 작성자와 운영자에게 보인다.
+export default function CommentItem({
+  comment,
+  canEdit,
+  canDelete,
+}: {
+  comment: Comment;
+  canEdit: boolean;
+  canDelete: boolean;
+}) {
   const [editing, setEditing] = useState(false);
   const [state, formAction] = useActionState(async (prev: FormState, formData: FormData) => {
     const result = await updateComment(comment.id, prev, formData);
@@ -40,22 +48,26 @@ export default function CommentItem({ comment, canEdit }: { comment: Comment; ca
         <time className={styles.time} dateTime={comment.createdAt.toISOString()}>
           {koreanTime.format(comment.createdAt)}
         </time>
-        {canEdit && !editing && (
+        {(canEdit || canDelete) && !editing && (
           <div className={actionStyles.actions}>
-            <button type="button" className={actionStyles.action} onClick={() => setEditing(true)}>
-              수정
-            </button>
-            <form
-              action={deleteComment}
-              onSubmit={(event) => {
-                if (!window.confirm("이 댓글을 삭제할까요? 되돌릴 수 없어요.")) event.preventDefault();
-              }}
-            >
-              <input type="hidden" name="commentId" value={comment.id} />
-              <button type="submit" className={`${actionStyles.action} ${actionStyles.danger}`}>
-                삭제
+            {canEdit && (
+              <button type="button" className={actionStyles.action} onClick={() => setEditing(true)}>
+                수정
               </button>
-            </form>
+            )}
+            {canDelete && (
+              <form
+                action={deleteComment}
+                onSubmit={(event) => {
+                  if (!window.confirm("이 댓글을 삭제할까요? 되돌릴 수 없어요.")) event.preventDefault();
+                }}
+              >
+                <input type="hidden" name="commentId" value={comment.id} />
+                <button type="submit" className={`${actionStyles.action} ${actionStyles.danger}`}>
+                  삭제
+                </button>
+              </form>
+            )}
           </div>
         )}
       </div>

@@ -122,7 +122,8 @@ async function Board({ basePath, searchParams }: { basePath: string; searchParam
                     <CommentItem
                       key={comment.id}
                       comment={comment}
-                      canEdit={!!member && (member.id === comment.memberId || member.isAdmin)}
+                      canEdit={!!member && member.id === comment.memberId}
+                      canDelete={!!member && (member.id === comment.memberId || member.isAdmin)}
                     />
                   ))}
                 </ul>

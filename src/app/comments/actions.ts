@@ -37,8 +37,9 @@ export async function updateComment(commentId: number, _prev: FormState, formDat
 
   const comment = await getCommentOwner(commentId);
   if (!comment) return { error: "댓글을 찾을 수 없어요. 삭제되었을 수 있어요." };
-  // 버튼을 숨기는 것만으로는 부족하므로 서버에서 작성자(또는 관리자)인지 다시 확인한다.
-  if (comment.memberId !== member.id && !member.isAdmin) {
+  // 수정은 작성자 본인만 할 수 있다. (운영자도 남의 댓글은 고칠 수 없고, 삭제만 할 수 있다)
+  // 버튼을 숨기는 것만으로는 부족하므로 서버에서 다시 확인한다.
+  if (comment.memberId !== member.id) {
     return { error: "내가 쓴 댓글만 수정할 수 있어요." };
   }
 
@@ -54,6 +55,7 @@ export async function deleteComment(formData: FormData) {
   const id = Number(formData.get("commentId"));
   const comment = await getCommentOwner(id);
   if (!comment) return;
+  // 삭제는 작성자 본인과 운영자(관리자)만 할 수 있다.
   if (comment.memberId !== member.id && !member.isAdmin) return;
 
   await getPrisma().comment.delete({ where: { id: BigInt(id) } });
