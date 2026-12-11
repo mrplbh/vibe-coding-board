@@ -78,13 +78,16 @@
   font-size: 0.85rem;
 }
 
-.loginHint {
-  margin-top: 10px;
+.form textarea:disabled {
+  background: var(--subtle);
   color: var(--muted);
-  font-size: 0.85rem;
+  cursor: not-allowed;
 }
 
-.loginHint a {
+.loginLink {
+  align-self: center;
+  margin-right: auto;
   color: var(--accent);
+  font-size: 0.85rem;
   font-weight: 600;
 }

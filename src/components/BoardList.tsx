@@ -126,13 +126,7 @@ async function Board({ basePath, searchParams }: { basePath: string; searchParam
                     />
                   ))}
                 </ul>
-                {member ? (
-                  <CommentForm postId={post.id} />
-                ) : (
-                  <p className={commentStyles.loginHint}>
-                    <Link href="/login">로그인</Link>하면 댓글을 쓸 수 있어요.
-                  </p>
-                )}
+                <CommentForm postId={post.id} loggedIn={!!member} />
               </article>
             </li>
           );

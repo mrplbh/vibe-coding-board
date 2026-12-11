@@ -65,7 +65,7 @@ export default function CommentItem({ comment, canEdit }: { comment: Comment; ca
           {state.error && <p className={styles.error} role="alert">{state.error}</p>}
           <textarea
             name="content"
-            maxLength={500}
+            maxLength={1000}
             rows={2}
             aria-label="댓글 수정"
             defaultValue={state.values?.content ?? comment.content}
