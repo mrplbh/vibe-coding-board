@@ -68,7 +68,9 @@ export async function getBoard(query: ListQuery) {
       isAdmin: post.member.role === "admin",
       comments: post.comments.map((comment) => ({
         id: Number(comment.id),
+        memberId: Number(comment.memberId),
         content: comment.content,
+        createdAt: comment.createdAt,
         nickname: comment.member.nickname,
         isAdmin: comment.member.role === "admin",
       })),

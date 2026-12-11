@@ -2,7 +2,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import BoardControls from "@/components/BoardControls";
+import CommentForm from "@/components/CommentForm";
+import CommentItem from "@/components/CommentItem";
 import DeletePostButton from "@/components/DeletePostButton";
+import commentStyles from "@/components/comments.module.css";
 import Pager from "@/components/Pager";
 import controlStyles from "@/components/board-controls.module.css";
 import actionStyles from "@/components/post-actions.module.css";
@@ -114,14 +117,22 @@ async function Board({ basePath, searchParams }: { basePath: string; searchParam
                 </p>
                 <p className={styles.content}>{post.content}</p>
                 <h3>댓글 {post.comments.length}개</h3>
-                <ul className={styles.comments}>
+                <ul className={commentStyles.list}>
                   {post.comments.map((comment) => (
-                    <li key={comment.id}>
-                      <Author nickname={comment.nickname} isAdmin={comment.isAdmin} />
-                      <span>{comment.content}</span>
-                    </li>
+                    <CommentItem
+                      key={comment.id}
+                      comment={comment}
+                      canEdit={!!member && (member.id === comment.memberId || member.isAdmin)}
+                    />
                   ))}
                 </ul>
+                {member ? (
+                  <CommentForm postId={post.id} />
+                ) : (
+                  <p className={commentStyles.loginHint}>
+                    <Link href="/login">로그인</Link>하면 댓글을 쓸 수 있어요.
+                  </p>
+                )}
               </article>
             </li>
           );
