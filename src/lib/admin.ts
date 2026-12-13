@@ -1,6 +1,6 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
-import { getCurrentMember } from "./auth";
+import { getCurrentMemberOrNull } from "./auth";
 import { changePostVisibility } from "./moderation";
 import { getPrisma } from "./prisma";
 import type { AdminQuery } from "./admin-query";
@@ -12,7 +12,7 @@ export async function forbidUnlessAdmin() {
 
 // 관리자면 회원 정보를, 아니면 null을 돌려준다. (처리자 기록이 필요한 API에서 쓴다)
 export async function getAdmin() {
-  const member = await getCurrentMember().catch(() => null);
+  const member = await getCurrentMemberOrNull();
   return member?.isAdmin ? member : null;
 }
 

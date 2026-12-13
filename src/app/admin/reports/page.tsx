@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import AdminNav from "@/components/AdminNav";
 import Pager from "@/components/Pager";
 import ReportHandleButtons from "@/components/ReportHandleButtons";
-import { getCurrentMember } from "@/lib/auth";
+import { getCurrentMemberOrNull } from "@/lib/auth";
 import { PAGE_SIZE_OPTIONS } from "@/lib/list-query";
 import { REPORT_STATUSES, buildReportHref, parseReportQuery, reasonLabel, reportStatusLabel } from "@/lib/report-options";
 import { getAdminReports, getRecentHideHistories } from "@/lib/reports";
@@ -24,7 +24,7 @@ const STATUS_CLASS: Record<string, string> = {
 };
 
 async function Reports({ searchParams }: { searchParams: PageProps<"/admin/reports">["searchParams"] }) {
-  const member = await getCurrentMember().catch(() => null);
+  const member = await getCurrentMemberOrNull();
   if (!member?.isAdmin) redirect("/");
 
   const query = parseReportQuery(await searchParams);

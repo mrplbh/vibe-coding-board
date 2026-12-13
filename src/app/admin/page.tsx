@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import AdminNav from "@/components/AdminNav";
 import HidePostToggle from "@/components/HidePostToggle";
 import Pager from "@/components/Pager";
-import { getCurrentMember } from "@/lib/auth";
+import { getCurrentMemberOrNull } from "@/lib/auth";
 import { getAdminPosts } from "@/lib/admin";
 import { STATUSES, buildAdminHref, parseAdminQuery } from "@/lib/admin-query";
 import { PAGE_SIZE_OPTIONS, Q_MAX, categoryLabel } from "@/lib/list-query";
@@ -21,7 +21,7 @@ const koreanTime = new Intl.DateTimeFormat("ko-KR", {
 
 async function AdminPosts({ searchParams }: { searchParams: PageProps<"/admin">["searchParams"] }) {
   // 관리자가 아니면(로그인 안 함 포함) 메인으로 보낸다.
-  const member = await getCurrentMember().catch(() => null);
+  const member = await getCurrentMemberOrNull();
   if (!member?.isAdmin) redirect("/");
 
   const query = parseAdminQuery(await searchParams);

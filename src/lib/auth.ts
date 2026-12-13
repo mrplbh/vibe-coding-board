@@ -1,5 +1,6 @@
 import "server-only";
 import { connection } from "next/server";
+import { unstable_rethrow } from "next/navigation";
 import { getPrisma } from "./prisma";
 import { createSupabaseServerClient, getSupabaseEnv } from "./supabase/server";
 
@@ -29,6 +30,18 @@ export async function getCurrentMember(): Promise<CurrentMember | null> {
     nickname: member.nickname,
     isAdmin: member.role === "admin",
   };
+}
+
+// 로그인 회원을 가져오되, DB 연결 실패 같은 오류는 null(비로그인 취급)로 바꾼다.
+// 단, Next.js가 화면을 미리 그리다 멈출 때 쓰는 내부 신호(connection() 중단 등)는 삼키지 않고 다시 던진다.
+// 삼키면 Next.js가 렌더링을 제대로 이어가지 못하고, 서버 로그에 오류로 찍힌다.
+export async function getCurrentMemberOrNull(): Promise<CurrentMember | null> {
+  try {
+    return await getCurrentMember();
+  } catch (error) {
+    unstable_rethrow(error);
+    return null;
+  }
 }
 
 // 회원가입·로그인 직후 members 표에 회원이 없으면 만든다. 기존 회원 정보는 바꾸지 않는다.

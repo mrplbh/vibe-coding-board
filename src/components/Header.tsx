@@ -1,17 +1,13 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { logout } from "@/app/actions";
-import { getCurrentMember } from "@/lib/auth";
+import { getCurrentMemberOrNull } from "@/lib/auth";
 import styles from "./header.module.css";
 
 // 로그인 상태는 접속할 때마다 달라지므로 이 부분만 Suspense 안에서 읽는다.
 async function UserMenu() {
-  let member = null;
-  try {
-    member = await getCurrentMember();
-  } catch {
-    // DB 연결이 안 될 때도 상단 바는 보이게 한다.
-  }
+  // DB 연결이 안 될 때도 상단 바는 보이게 한다(비로그인처럼 표시).
+  const member = await getCurrentMemberOrNull();
 
   if (!member) {
     return (

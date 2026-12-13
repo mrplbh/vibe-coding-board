@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import BoardControls from "@/components/BoardControls";
 import CommentForm from "@/components/CommentForm";
 import CommentItem from "@/components/CommentItem";
@@ -52,6 +52,8 @@ async function Board({ basePath, searchParams }: { basePath: string; searchParam
     member = await getCurrentMember();
     board = await getBoard(query, member?.id);
   } catch (error) {
+    // Next.js 내부 신호(미리 그리기 중단 등)는 오류가 아니므로 다시 던지고, 진짜 오류만 기록한다.
+    unstable_rethrow(error);
     console.error(error);
     return (
       <p className={styles.notice}>
