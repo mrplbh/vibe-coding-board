@@ -13,10 +13,12 @@ const ORDER_BY: Record<Sort, Prisma.PostOrderByWithRelationInput[]> = {
   latest: [{ createdAt: "desc" }, { id: "desc" }],
   oldest: [{ createdAt: "asc" }, { id: "asc" }],
   comments: [{ comments: { _count: "desc" } }, { createdAt: "desc" }, { id: "desc" }],
+  likes: [{ likeCount: "desc" }, { createdAt: "desc" }, { id: "desc" }],
   title: [{ title: "asc" }, { id: "desc" }],
 };
 
-export async function getBoard(query: ListQuery) {
+// memberId를 주면 그 회원이 각 글에 좋아요를 눌렀는지(likedByMe)도 함께 알려 준다.
+export async function getBoard(query: ListQuery, memberId?: number) {
   const prisma = getPrisma();
 
   // 삭제(숨김)된 글은 빼고, 검색어는 제목·내용에서 대소문자 구분 없이 찾는다.
@@ -44,6 +46,8 @@ export async function getBoard(query: ListQuery) {
       include: {
         member: author,
         comments: { orderBy: { id: "asc" }, include: { member: author } },
+        // 내가 누른 좋아요만 가져온다. (있으면 1건, 비로그인이면 0번 회원이라 항상 0건)
+        likes: { where: { memberId: BigInt(memberId ?? 0) }, select: { id: true } },
       },
     }),
     prisma.post.count({ where }),
@@ -62,6 +66,8 @@ export async function getBoard(query: ListQuery) {
       title: post.title,
       content: post.content,
       category: post.category,
+      likeCount: post.likeCount,
+      likedByMe: post.likes.length > 0,
       createdAt: post.createdAt,
       isEdited: post.updatedAt.getTime() - post.createdAt.getTime() > 1000,
       nickname: post.member.nickname,

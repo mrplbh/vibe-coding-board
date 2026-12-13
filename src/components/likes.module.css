@@ -1,0 +1,36 @@
+.like {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.like:hover {
+  border-color: #f3b8b2;
+  color: #d92d20;
+}
+
+.like:disabled {
+  cursor: wait;
+}
+
+.liked {
+  border-color: #f3b8b2;
+  background: #fef3f2;
+  color: #d92d20;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  margin: -6px 0 16px;
+}

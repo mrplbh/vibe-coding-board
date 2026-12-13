@@ -5,6 +5,8 @@ import BoardControls from "@/components/BoardControls";
 import CommentForm from "@/components/CommentForm";
 import CommentItem from "@/components/CommentItem";
 import DeletePostButton from "@/components/DeletePostButton";
+import LikeButton from "@/components/LikeButton";
+import likeStyles from "@/components/likes.module.css";
 import commentStyles from "@/components/comments.module.css";
 import Pager from "@/components/Pager";
 import controlStyles from "@/components/board-controls.module.css";
@@ -43,7 +45,9 @@ async function Board({ basePath, searchParams }: { basePath: string; searchParam
   let board;
   let member;
   try {
-    [board, member] = await Promise.all([getBoard(query), getCurrentMember()]);
+    // 내가 누른 좋아요를 표시하려면 회원 정보가 먼저 필요하다.
+    member = await getCurrentMember();
+    board = await getBoard(query, member?.id);
   } catch (error) {
     console.error(error);
     return (
@@ -116,6 +120,14 @@ async function Board({ basePath, searchParams }: { basePath: string; searchParam
                   {post.isEdited && <span>(수정됨)</span>}
                 </p>
                 <p className={styles.content}>{post.content}</p>
+                <div className={likeStyles.footer}>
+                  <LikeButton
+                    postId={post.id}
+                    likeCount={post.likeCount}
+                    liked={post.likedByMe}
+                    loggedIn={!!member}
+                  />
+                </div>
                 <h3>댓글 {post.comments.length}개</h3>
                 <ul className={commentStyles.list}>
                   {post.comments.map((comment) => (

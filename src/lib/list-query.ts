@@ -15,6 +15,7 @@ export const SORTS = [
   { value: "latest", label: "최신순" },
   { value: "oldest", label: "오래된순" },
   { value: "comments", label: "댓글 많은순" },
+  { value: "likes", label: "좋아요 많은순" },
   { value: "title", label: "제목순" },
 ] as const;
 
