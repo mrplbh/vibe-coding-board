@@ -43,6 +43,7 @@ async function EditPostForm({ params }: { params: PageProps<"/posts/[id]/edit">[
       defaultCategory={post.category}
       defaultTitle={post.title}
       defaultContent={post.content}
+      defaultAttachments={post.attachments}
     />
   );
 }

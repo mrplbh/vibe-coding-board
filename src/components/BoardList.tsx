@@ -9,6 +9,8 @@ import LikeButton from "@/components/LikeButton";
 import ReportButton from "@/components/ReportButton";
 import likeStyles from "@/components/likes.module.css";
 import commentStyles from "@/components/comments.module.css";
+import attachmentStyles from "@/components/attachments.module.css";
+import { formatBytes } from "@/lib/attachment-options";
 import Pager from "@/components/Pager";
 import controlStyles from "@/components/board-controls.module.css";
 import actionStyles from "@/components/post-actions.module.css";
@@ -121,6 +123,28 @@ async function Board({ basePath, searchParams }: { basePath: string; searchParam
                   {post.isEdited && <span>(수정됨)</span>}
                 </p>
                 <p className={styles.content}>{post.content}</p>
+                {post.images.length > 0 && (
+                  <div className={attachmentStyles.gallery}>
+                    {post.images.map((image) => (
+                      <a key={image.id} href={image.url} target="_blank" rel="noopener noreferrer">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={image.url} alt={image.fileName} loading="lazy" />
+                      </a>
+                    ))}
+                  </div>
+                )}
+                {post.files.length > 0 && (
+                  <ul className={attachmentStyles.downloads}>
+                    {post.files.map((file) => (
+                      <li key={file.id}>
+                        <a href={`${file.url}?download=1`} download={file.fileName}>
+                          <span aria-hidden="true">📎</span> {file.fileName}
+                          <small>{formatBytes(file.size)}</small>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 <div className={likeStyles.footer}>
                   <LikeButton
                     postId={post.id}

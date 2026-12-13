@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getCurrentMember } from "@/lib/auth";
+import { removeBlobs } from "@/lib/attachments";
 import { changePostVisibility } from "@/lib/moderation";
 import { getPrisma } from "@/lib/prisma";
 import { createSupabaseServerClient, getSupabaseEnv } from "@/lib/supabase/server";
@@ -36,9 +37,14 @@ export async function deletePost(formData: FormData) {
   // Soft Delete: 지우지 않고 삭제 시각만 남긴다. 댓글도 그대로 두며 /admin에서 되살릴 수 있다.
   // 숨김 이력에는 본인이 지웠으면 author, 관리자가 남의 글을 지웠으면 admin으로 남긴다.
   const isOwn = Number(post.memberId) === member.id;
-  await prisma.$transaction((tx) =>
-    changePostVisibility(tx, { postId: BigInt(id), hidden: true, source: isOwn ? "author" : "admin", actorId: member.id }),
-  );
-  // 첨부 파일(Vercel Blob) 기능을 붙이면, DB 반영 직후 이 자리에서 예전 파일을 지운다.
+  const removedUrls = await prisma.$transaction(async (tx) => {
+    await changePostVisibility(tx, { postId: BigInt(id), hidden: true, source: isOwn ? "author" : "admin", actorId: member.id });
+    // 삭제한 글의 첨부 기록을 지우고, 지울 Blob 주소를 받아 둔다.
+    const attachments = await tx.postAttachment.findMany({ where: { postId: BigInt(id) }, select: { url: true } });
+    await tx.postAttachment.deleteMany({ where: { postId: BigInt(id) } });
+    return attachments.map((a) => a.url);
+  });
+  // DB 반영 직후 Vercel Blob의 첨부 파일도 지운다. (글은 Soft Delete라 되살릴 수 있지만 첨부는 함께 사라진다)
+  await removeBlobs(removedUrls);
   revalidatePath("/");
 }

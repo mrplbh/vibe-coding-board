@@ -1,0 +1,194 @@
+.picker {
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  background: var(--subtle);
+}
+
+.section {
+  display: grid;
+  gap: 8px;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+
+.sectionHead small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.add {
+  margin-left: auto;
+  padding: 5px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.add:disabled {
+  border-color: var(--border);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+}
+
+.thumb {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumbLoading,
+.thumbError {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-size: 0.85rem;
+}
+
+.thumbLoading {
+  color: var(--muted);
+}
+
+.thumbError {
+  color: #b42318;
+}
+
+.remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(16, 24, 40, 0.65);
+  color: #ffffff;
+  font-size: 0.9rem;
+  line-height: 22px;
+  cursor: pointer;
+}
+
+.fileList {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+}
+
+.fileList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #ffffff;
+  font-size: 0.875rem;
+}
+
+.fileName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fileMeta {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.removeText {
+  border: none;
+  background: none;
+  color: #b42318;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.errorText {
+  color: #b42318;
+  font-size: 0.85rem;
+}
+
+/* 게시물 목록의 첨부 표시 */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  margin: -4px 0 14px;
+}
+
+.gallery a {
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.gallery img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.downloads {
+  display: grid;
+  gap: 6px;
+  margin: -4px 0 14px;
+  list-style: none;
+}
+
+.downloads a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--subtle);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.downloads a:hover {
+  border-color: var(--accent);
+}
+
+.downloads small {
+  margin-left: auto;
+  color: var(--muted);
+}

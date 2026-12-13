@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { getCurrentMember } from "@/lib/auth";
 import { getPostForEdit, validatePost } from "@/lib/board";
 import { text, type FormState } from "@/lib/form-state";
+import { readAttachments, removeBlobs, syncAttachments } from "@/lib/attachments";
 import { getPrisma } from "@/lib/prisma";
 
 export async function updatePost(
@@ -26,15 +27,26 @@ export async function updatePost(
   const category = text(formData, "category");
   const title = text(formData, "title");
   const content = text(formData, "content");
+  const attachmentsRaw = text(formData, "attachments");
+  const values = { category, title, content, attachments: attachmentsRaw };
   // 이미 공지인 글은 작성자가 분류를 그대로 두고 고칠 수 있다.
   const canUseNotice = member.isAdmin || post.category === "notice";
   const problem = validatePost(category, title, content, canUseNotice);
-  if (problem) return { error: problem, values: { category, title, content } };
+  if (problem) return { error: problem, values };
 
-  await getPrisma().post.update({
-    where: { id: BigInt(post.id) },
-    data: { category, title, content, updatedAt: new Date() },
+  const checked = await readAttachments(attachmentsRaw, post.attachments);
+  if ("error" in checked) return { error: checked.error, values };
+
+  // 글과 첨부 목록을 한 번에 저장한다. 빠진(교체·삭제된) 첨부의 Blob 주소를 받아 둔다.
+  const removedUrls = await getPrisma().$transaction(async (tx) => {
+    await tx.post.update({
+      where: { id: BigInt(post.id) },
+      data: { category, title, content, updatedAt: new Date() },
+    });
+    return syncAttachments(tx, BigInt(post.id), checked.items);
   });
+  // DB 반영 직후 예전 Blob 파일을 지운다.
+  await removeBlobs(removedUrls);
 
   revalidatePath("/");
   redirect("/");

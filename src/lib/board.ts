@@ -48,6 +48,7 @@ export async function getBoard(query: ListQuery, memberId?: number) {
         comments: { orderBy: { id: "asc" }, include: { member: author } },
         // 내가 누른 좋아요만 가져온다. (있으면 1건, 비로그인이면 0번 회원이라 항상 0건)
         likes: { where: { memberId: BigInt(memberId ?? 0) }, select: { id: true } },
+        attachments: { orderBy: [{ kind: "asc" }, { sortOrder: "asc" }] },
         // 내가 이 글을 이미 신고했는지 (있으면 1건)
         reports: { where: { reporterId: BigInt(memberId ?? 0), deletedAt: null }, select: { id: true } },
       },
@@ -71,6 +72,8 @@ export async function getBoard(query: ListQuery, memberId?: number) {
       likeCount: post.likeCount,
       likedByMe: post.likes.length > 0,
       reportedByMe: post.reports.length > 0,
+      images: post.attachments.filter((a) => a.kind === "image").map(toAttachmentView),
+      files: post.attachments.filter((a) => a.kind === "file").map(toAttachmentView),
       createdAt: post.createdAt,
       isEdited: post.updatedAt.getTime() - post.createdAt.getTime() > 1000,
       nickname: post.member.nickname,
@@ -87,12 +90,33 @@ export async function getBoard(query: ListQuery, memberId?: number) {
   };
 }
 
+type AttachmentRow = { id: bigint; kind: string; url: string; pathname: string; fileName: string; contentType: string; size: number };
+
+function toAttachmentView(a: AttachmentRow) {
+  return {
+    id: Number(a.id),
+    kind: a.kind as "image" | "file",
+    url: a.url,
+    pathname: a.pathname,
+    fileName: a.fileName,
+    contentType: a.contentType,
+    size: a.size,
+  };
+}
+
 // 수정 화면에 필요한 필드만 돌려준다. 없거나 삭제된 글이면 null.
 export async function getPostForEdit(id: number) {
   if (!Number.isSafeInteger(id) || id <= 0) return null;
   const post = await getPrisma().post.findFirst({
     where: { id: BigInt(id), deletedAt: null },
-    select: { id: true, memberId: true, title: true, content: true, category: true },
+    select: {
+      id: true,
+      memberId: true,
+      title: true,
+      content: true,
+      category: true,
+      attachments: { orderBy: [{ kind: "asc" }, { sortOrder: "asc" }] },
+    },
   });
   if (!post) return null;
   return {
@@ -101,6 +125,7 @@ export async function getPostForEdit(id: number) {
     title: post.title,
     content: post.content,
     category: post.category,
+    attachments: post.attachments.map(toAttachmentView),
   };
 }
 

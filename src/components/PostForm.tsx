@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import AttachmentPicker from "./AttachmentPicker";
 import SubmitButton from "./SubmitButton";
 import styles from "./form.module.css";
 import { initialFormState, type FormState } from "@/lib/form-state";
 import { CATEGORIES } from "@/lib/list-query";
+import type { AttachmentInput } from "@/lib/attachment-options";
 
 type Props = {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
@@ -15,7 +17,18 @@ type Props = {
   defaultCategory?: string;
   defaultTitle?: string;
   defaultContent?: string;
+  defaultAttachments?: AttachmentInput[];
 };
+
+function parseAttachments(raw: string | undefined, fallback: AttachmentInput[]) {
+  if (raw === undefined) return fallback;
+  try {
+    const list = JSON.parse(raw);
+    return Array.isArray(list) ? (list as AttachmentInput[]) : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 // 글쓰기와 글 수정에서 함께 쓰는 입력 폼
 export default function PostForm({
@@ -26,8 +39,12 @@ export default function PostForm({
   defaultCategory = "free",
   defaultTitle = "",
   defaultContent = "",
+  defaultAttachments = [],
 }: Props) {
   const [state, formAction] = useActionState(action, initialFormState);
+  // 파일을 올리는 중에는 등록 버튼을 막는다.
+  const [uploading, setUploading] = useState(false);
+  const attachments = parseAttachments(state.values?.attachments, defaultAttachments);
   const category = state.values?.category ?? defaultCategory;
   // 공지는 관리자만 고를 수 있다. (이미 공지인 글은 그대로 보여 준다)
   const options = CATEGORIES.filter((c) => c.value !== "notice" || isAdmin || category === "notice");
@@ -51,9 +68,20 @@ export default function PostForm({
         내용
         <textarea name="content" maxLength={5000} defaultValue={state.values?.content ?? defaultContent} required />
       </label>
+      <div className={styles.field}>
+        이미지·첨부파일
+        {/* 오류로 다시 그릴 때 사용자가 고른 목록이 유지되도록 key를 입력값에 맞춘다. */}
+        <AttachmentPicker
+          key={state.values?.attachments ?? "initial"}
+          defaultItems={attachments}
+          onBusyChange={setUploading}
+        />
+      </div>
       <div className={styles.actions}>
         <Link href="/" className={styles.secondary}>취소</Link>
-        <SubmitButton pendingText={pendingLabel}>{submitLabel}</SubmitButton>
+        <SubmitButton pendingText={pendingLabel} disabled={uploading}>
+          {uploading ? "파일 올리는 중…" : submitLabel}
+        </SubmitButton>
       </div>
     </form>
   );
