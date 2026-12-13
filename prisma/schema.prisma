@@ -17,6 +17,9 @@ model Member {
   posts     Post[]
   comments  Comment[]
   likes     PostLike[]
+  reports         PostReport[]      @relation("ReportReporter")
+  handledReports  PostReport[]      @relation("ReportHandler")
+  hideHistories   PostHideHistory[]
 
   @@map("members")
 }
@@ -37,6 +40,8 @@ model Post {
   member    Member    @relation(fields: [memberId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "posts_member_id_fkey")
   comments  Comment[]
   likes     PostLike[]
+  reports       PostReport[]
+  hideHistories PostHideHistory[]
 
   @@index([memberId], map: "posts_member_id_idx")
   @@index([category, createdAt(sort: Desc)], map: "posts_category_created_at_idx")
@@ -71,4 +76,46 @@ model Comment {
   @@index([postId], map: "comments_post_id_idx")
   @@index([memberId], map: "comments_member_id_idx")
   @@map("comments")
+}
+
+// 게시물 신고. 한 회원은 한 게시물을 한 번만 신고할 수 있다(UNIQUE post_id, reporter_id).
+// reason: spam · abuse · adult · illegal · other / status: pending → resolved · dismissed (DB check 제약)
+model PostReport {
+  id         BigInt    @id @default(autoincrement())
+  postId     BigInt    @map("post_id")
+  reporterId BigInt    @map("reporter_id")
+  reason     String
+  detail     String?
+  status     String    @default("pending")
+  handledBy  BigInt?   @map("handled_by")
+  handledAt  DateTime? @map("handled_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(6)
+  post       Post      @relation(fields: [postId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "post_reports_post_id_fkey")
+  reporter   Member    @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "post_reports_reporter_id_fkey")
+  handler    Member?   @relation("ReportHandler", fields: [handledBy], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "post_reports_handled_by_fkey")
+  histories  PostHideHistory[]
+
+  @@unique([postId, reporterId], map: "post_reports_post_id_reporter_id_key")
+  @@index([status, createdAt(sort: Desc)], map: "post_reports_status_created_at_idx")
+  @@index([reporterId], map: "post_reports_reporter_id_idx")
+  @@map("post_reports")
+}
+
+// 게시물 숨김·복구 이력. action: hide · restore / source: author(작성자 삭제) · admin(관리자) · report(신고 처리)
+model PostHideHistory {
+  id        BigInt      @id @default(autoincrement())
+  postId    BigInt      @map("post_id")
+  action    String
+  source    String
+  reportId  BigInt?     @map("report_id")
+  actorId   BigInt?     @map("actor_id")
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  post      Post        @relation(fields: [postId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "post_hide_histories_post_id_fkey")
+  report    PostReport? @relation(fields: [reportId], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "post_hide_histories_report_id_fkey")
+  actor     Member?     @relation(fields: [actorId], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "post_hide_histories_actor_id_fkey")
+
+  @@index([postId, createdAt(sort: Desc)], map: "post_hide_histories_post_id_created_at_idx")
+  @@index([createdAt(sort: Desc)], map: "post_hide_histories_created_at_idx")
+  @@map("post_hide_histories")
 }

@@ -139,3 +139,62 @@
 .restore {
   color: #027a48;
 }
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-top: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tabs a {
+  padding: 8px 14px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tabs a[aria-current="page"] {
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+}
+
+.sectionTitle {
+  margin: 36px 0 12px;
+  font-size: 1.15rem;
+}
+
+.detail {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.handled {
+  color: var(--muted);
+}
+
+.buttonRow {
+  display: flex;
+  gap: 6px;
+}
+
+.badgePending,
+.badgeMuted {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.badgePending {
+  background: #fffaeb;
+  color: #b54708;
+}
+
+.badgeMuted {
+  background: #f2f4f7;
+  color: #475467;
+}

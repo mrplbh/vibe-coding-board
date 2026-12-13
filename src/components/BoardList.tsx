@@ -6,6 +6,7 @@ import CommentForm from "@/components/CommentForm";
 import CommentItem from "@/components/CommentItem";
 import DeletePostButton from "@/components/DeletePostButton";
 import LikeButton from "@/components/LikeButton";
+import ReportButton from "@/components/ReportButton";
 import likeStyles from "@/components/likes.module.css";
 import commentStyles from "@/components/comments.module.css";
 import Pager from "@/components/Pager";
@@ -127,6 +128,10 @@ async function Board({ basePath, searchParams }: { basePath: string; searchParam
                     liked={post.likedByMe}
                     loggedIn={!!member}
                   />
+                  {/* 신고는 로그인한 회원이 남의 글에만 할 수 있다. */}
+                  {member && member.id !== post.memberId && (
+                    <ReportButton postId={post.id} reported={post.reportedByMe} />
+                  )}
                 </div>
                 <h3>댓글 {post.comments.length}개</h3>
                 <ul className={commentStyles.list}>

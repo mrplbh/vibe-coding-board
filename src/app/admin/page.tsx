@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import AdminNav from "@/components/AdminNav";
 import HidePostToggle from "@/components/HidePostToggle";
 import Pager from "@/components/Pager";
 import { getCurrentMember } from "@/lib/auth";
@@ -109,6 +110,7 @@ export default function AdminPage(props: PageProps<"/admin">) {
   return (
     <main className={styles.main}>
       <h1>관리자 · 글 관리</h1>
+      <AdminNav current="posts" />
       <p className={styles.lead}>삭제된(숨김) 글까지 모두 보고, 숨기거나 되살릴 수 있어요.</p>
       <Suspense fallback={<p className={styles.lead}>불러오는 중…</p>}>
         <AdminPosts searchParams={props.searchParams} />

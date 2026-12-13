@@ -48,6 +48,8 @@ export async function getBoard(query: ListQuery, memberId?: number) {
         comments: { orderBy: { id: "asc" }, include: { member: author } },
         // 내가 누른 좋아요만 가져온다. (있으면 1건, 비로그인이면 0번 회원이라 항상 0건)
         likes: { where: { memberId: BigInt(memberId ?? 0) }, select: { id: true } },
+        // 내가 이 글을 이미 신고했는지 (있으면 1건)
+        reports: { where: { reporterId: BigInt(memberId ?? 0), deletedAt: null }, select: { id: true } },
       },
     }),
     prisma.post.count({ where }),
@@ -68,6 +70,7 @@ export async function getBoard(query: ListQuery, memberId?: number) {
       category: post.category,
       likeCount: post.likeCount,
       likedByMe: post.likes.length > 0,
+      reportedByMe: post.reports.length > 0,
       createdAt: post.createdAt,
       isEdited: post.updatedAt.getTime() - post.createdAt.getTime() > 1000,
       nickname: post.member.nickname,

@@ -1,13 +1,22 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import { getCurrentMember } from "./auth";
+import { changePostVisibility } from "./moderation";
 import { getPrisma } from "./prisma";
 import type { AdminQuery } from "./admin-query";
 
 // /api/admin/* 에서 쓴다. 관리자가 아니면 403 응답을, 관리자면 null을 돌려준다.
 export async function forbidUnlessAdmin() {
+  return (await getAdmin()) ? null : forbiddenResponse();
+}
+
+// 관리자면 회원 정보를, 아니면 null을 돌려준다. (처리자 기록이 필요한 API에서 쓴다)
+export async function getAdmin() {
   const member = await getCurrentMember().catch(() => null);
-  if (member?.isAdmin) return null;
+  return member?.isAdmin ? member : null;
+}
+
+export function forbiddenResponse() {
   return Response.json({ error: "관리자만 사용할 수 있어요." }, { status: 403 });
 }
 
@@ -59,16 +68,14 @@ export async function getAdminPosts(query: AdminQuery) {
   };
 }
 
-// 글을 숨기거나(Soft Delete) 되살린다. 글이 없으면 false.
-// 이미 숨긴 글을 다시 숨겨도 처음 삭제 시각은 그대로 둔다.
-export async function setPostHidden(id: number, hidden: boolean) {
+// 관리자가 글을 숨기거나(Soft Delete) 되살린다. 글이 없으면 false. 바뀌면 숨김 이력에 admin으로 남는다.
+export async function setPostHidden(id: number, hidden: boolean, adminId: number) {
   if (!Number.isSafeInteger(id) || id <= 0) return false;
   const prisma = getPrisma();
   const exists = await prisma.post.count({ where: { id: BigInt(id) } });
   if (!exists) return false;
-  await prisma.post.updateMany({
-    where: { id: BigInt(id), ...(hidden && { deletedAt: null }) },
-    data: { deletedAt: hidden ? new Date() : null },
-  });
+  await prisma.$transaction((tx) =>
+    changePostVisibility(tx, { postId: BigInt(id), hidden, source: "admin", actorId: adminId }),
+  );
   return true;
 }
