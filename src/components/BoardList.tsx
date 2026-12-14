@@ -16,6 +16,7 @@ import controlStyles from "@/components/board-controls.module.css";
 import actionStyles from "@/components/post-actions.module.css";
 import styles from "@/app/page.module.css";
 import { getCurrentMember } from "@/lib/auth";
+import { createRequestLogger } from "@/lib/logger.server";
 import { getBoard } from "@/lib/board";
 import {
   DEFAULT_SORT,
@@ -54,7 +55,13 @@ async function Board({ basePath, searchParams }: { basePath: string; searchParam
   } catch (error) {
     // Next.js 내부 신호(미리 그리기 중단 등)는 오류가 아니므로 다시 던지고, 진짜 오류만 기록한다.
     unstable_rethrow(error);
-    console.error(error);
+    const log = await createRequestLogger({ path: basePath, member: null });
+    log.error("post.list", error, {
+      qLength: query.q.length,
+      category: query.category || null,
+      sort: query.sort,
+      page: query.page,
+    });
     return (
       <p className={styles.notice}>
         데이터베이스에 연결하지 못했어요. `.env.local`의 DB 주소를 확인하고 서버를 다시 켜 주세요.

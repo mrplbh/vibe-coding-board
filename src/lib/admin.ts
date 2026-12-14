@@ -1,28 +1,24 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
-import { getCurrentMemberOrNull } from "./auth";
+import { createRequestLogger, type RequestLogger } from "./logger.server";
 import { changePostVisibility } from "./moderation";
 import { getPrisma } from "./prisma";
 import type { AdminQuery } from "./admin-query";
 
-// /api/admin/* 에서 쓴다. 관리자가 아니면 403 응답을, 관리자면 null을 돌려준다.
-export async function forbidUnlessAdmin() {
-  return (await getAdmin()) ? null : forbiddenResponse();
-}
-
-// 관리자면 회원 정보를, 아니면 null을 돌려준다. (처리자 기록이 필요한 API에서 쓴다)
-export async function getAdmin() {
-  const member = await getCurrentMemberOrNull();
-  return member?.isAdmin ? member : null;
-}
-
-export function forbiddenResponse() {
+// /api/admin/* 의 권한 확인. 관리자가 아니면 admin.access.reject(warn)를 남기고 403 응답을, 관리자면 null을 돌려준다.
+export function adminGuard(log: RequestLogger, method: string) {
+  if (log.member?.isAdmin) return null;
+  log.warn("admin.access.reject", { reason: log.member ? "not_admin" : "login_required", method });
   return Response.json({ error: "관리자만 사용할 수 있어요." }, { status: 403 });
 }
 
 // 지원하지 않는 메서드도 관리자가 아니면 405 대신 403으로 막는다.
-export async function adminMethodNotAllowed() {
-  return (await forbidUnlessAdmin()) ?? Response.json({ error: "지원하지 않는 요청이에요." }, { status: 405 });
+export async function adminMethodNotAllowed(request: Request) {
+  const log = await createRequestLogger({ path: new URL(request.url).pathname });
+  const forbidden = adminGuard(log, request.method);
+  if (forbidden) return forbidden;
+  log.warn("admin.request.reject", { reason: "method_not_allowed", method: request.method });
+  return Response.json({ error: "지원하지 않는 요청이에요." }, { status: 405 });
 }
 
 // 숨김(삭제된) 글까지 포함해 조회한다. 목록과 전체 개수를 동시에 가져온다.
@@ -68,14 +64,15 @@ export async function getAdminPosts(query: AdminQuery) {
   };
 }
 
-// 관리자가 글을 숨기거나(Soft Delete) 되살린다. 글이 없으면 false. 바뀌면 숨김 이력에 admin으로 남는다.
+// 관리자가 글을 숨기거나(Soft Delete) 되살린다. 바뀌면 숨김 이력에 admin으로 남는다.
+// found: 글이 있는지, changed: 실제로 상태가 바뀌었는지(이미 그 상태면 false)
 export async function setPostHidden(id: number, hidden: boolean, adminId: number) {
-  if (!Number.isSafeInteger(id) || id <= 0) return false;
+  if (!Number.isSafeInteger(id) || id <= 0) return { found: false, changed: false };
   const prisma = getPrisma();
   const exists = await prisma.post.count({ where: { id: BigInt(id) } });
-  if (!exists) return false;
-  await prisma.$transaction((tx) =>
+  if (!exists) return { found: false, changed: false };
+  const changed = await prisma.$transaction((tx) =>
     changePostVisibility(tx, { postId: BigInt(id), hidden, source: "admin", actorId: adminId }),
   );
-  return true;
+  return { found: true, changed };
 }

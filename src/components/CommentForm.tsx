@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { createComment } from "@/app/comments/actions";
-import { initialFormState } from "@/lib/form-state";
+import { initialFormState, type FormState } from "@/lib/form-state";
+import { clientLog } from "@/lib/logger.client";
 import SubmitButton from "./SubmitButton";
 import formStyles from "./form.module.css";
 import styles from "./comments.module.css";
@@ -30,7 +31,12 @@ export default function CommentForm({ postId, loggedIn }: { postId: number; logg
 }
 
 function MemberCommentForm({ postId }: { postId: number }) {
-  const [state, formAction] = useActionState(createComment.bind(null, postId), initialFormState);
+  const [state, formAction] = useActionState(async (prev: FormState, formData: FormData) => {
+    clientLog.info("comment.create.submit", { postId });
+    const result = await createComment(postId, prev, formData);
+    if (result.error) clientLog.warn("comment.create.fail", { postId, message: result.error });
+    return result;
+  }, initialFormState);
 
   return (
     <form action={formAction} className={styles.form}>

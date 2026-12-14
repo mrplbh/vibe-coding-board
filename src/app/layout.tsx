@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import BrowserErrorLogger from "@/components/BrowserErrorLogger";
 import Header from "@/components/Header";
 import "./globals.css";
 
@@ -11,6 +12,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko">
       <body>
+        <BrowserErrorLogger />
         <Header />
         {children}
       </body>

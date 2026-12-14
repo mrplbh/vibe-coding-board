@@ -10,6 +10,7 @@ import {
   buildListHref,
   type ListQuery,
 } from "@/lib/list-query";
+import { clientLog } from "@/lib/logger.client";
 import styles from "./board-controls.module.css";
 
 type Props = { basePath: string; query: ListQuery };
@@ -21,6 +22,14 @@ export default function BoardControls({ basePath, query }: Props) {
   const [pending, startTransition] = useTransition();
 
   function go(changes: Partial<ListQuery>) {
+    const next = { ...query, ...changes, page: 1 };
+    clientLog.info("post.list.filter", {
+      category: next.category || null,
+      sort: next.sort,
+      qLength: next.q.length,
+      page: next.page,
+      pageSize: next.pageSize,
+    });
     startTransition(() => {
       router.push(buildListHref(basePath, { ...query, ...changes, page: 1 }));
     });

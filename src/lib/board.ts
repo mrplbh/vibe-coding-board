@@ -129,14 +129,16 @@ export async function getPostForEdit(id: number) {
   };
 }
 
-// 분류·제목·내용 검사. 문제가 있으면 안내 문구를, 없으면 null을 돌려준다.
+// 분류·제목·내용 검사. 문제가 있으면 { code(로그용 reason), message(화면 문구) }, 없으면 null.
 // 공지는 관리자만 쓸 수 있다.
 export function validatePost(category: string, title: string, content: string, isAdmin: boolean) {
-  if (!isCategory(category)) return "분류를 선택해 주세요.";
-  if (category === "notice" && !isAdmin) return "공지는 관리자만 쓸 수 있어요.";
-  if (!title) return "제목을 입력해 주세요.";
-  if (title.length > TITLE_MAX) return `제목은 ${TITLE_MAX}자 이하로 입력해 주세요.`;
-  if (!content) return "내용을 입력해 주세요.";
-  if (content.length > CONTENT_MAX) return `내용은 ${CONTENT_MAX}자 이하로 입력해 주세요.`;
+  if (!isCategory(category)) return { code: "invalid_category", message: "분류를 선택해 주세요." };
+  if (category === "notice" && !isAdmin) return { code: "notice_admin_only", message: "공지는 관리자만 쓸 수 있어요." };
+  if (!title) return { code: "title_empty", message: "제목을 입력해 주세요." };
+  if (title.length > TITLE_MAX) return { code: "title_too_long", message: `제목은 ${TITLE_MAX}자 이하로 입력해 주세요.` };
+  if (!content) return { code: "content_empty", message: "내용을 입력해 주세요." };
+  if (content.length > CONTENT_MAX) {
+    return { code: "content_too_long", message: `내용은 ${CONTENT_MAX}자 이하로 입력해 주세요.` };
+  }
   return null;
 }

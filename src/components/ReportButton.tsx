@@ -2,7 +2,8 @@
 
 import { useActionState, useState } from "react";
 import { reportPost } from "@/app/reports/actions";
-import { initialFormState } from "@/lib/form-state";
+import { initialFormState, type FormState } from "@/lib/form-state";
+import { clientLog } from "@/lib/logger.client";
 import { ALREADY_REPORTED, REPORT_DETAIL_MAX, REPORT_REASONS } from "@/lib/report-options";
 import SubmitButton from "./SubmitButton";
 import actionStyles from "./post-actions.module.css";
@@ -11,7 +12,13 @@ import styles from "./reports.module.css";
 // 게시물 신고. 이미 신고한 글이면 "이미 접수된 신고입니다"만 보여 준다.
 export default function ReportButton({ postId, reported }: { postId: number; reported: boolean }) {
   const [open, setOpen] = useState(false);
-  const [state, formAction] = useActionState(reportPost.bind(null, postId), initialFormState);
+  const [state, formAction] = useActionState(async (prev: FormState, formData: FormData) => {
+    const reasonCode = String(formData.get("reason") ?? "") || null;
+    clientLog.info("report.create.submit", { postId, reasonCode });
+    const result = await reportPost(postId, prev, formData);
+    if (result.error) clientLog.warn("report.create.fail", { postId, reasonCode, message: result.error });
+    return result;
+  }, initialFormState);
 
   if (state.message) return <p className={styles.notice} role="status">{state.message}</p>;
   if (reported || state.error === ALREADY_REPORTED) {
@@ -20,7 +27,10 @@ export default function ReportButton({ postId, reported }: { postId: number; rep
 
   if (!open) {
     return (
-      <button type="button" className={`${actionStyles.action} ${styles.trigger}`} onClick={() => setOpen(true)}>
+      <button type="button" className={`${actionStyles.action} ${styles.trigger}`} onClick={() => {
+          clientLog.info("report.create.click", { postId });
+          setOpen(true);
+        }}>
         신고
       </button>
     );

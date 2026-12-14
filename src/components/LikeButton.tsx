@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useOptimistic, useTransition } from "react";
 import { toggleLike } from "@/app/likes/actions";
+import { clientLog } from "@/lib/logger.client";
 import styles from "./likes.module.css";
 
 type Props = {
@@ -26,10 +27,20 @@ export default function LikeButton({ postId, likeCount, liked, loggedIn }: Props
   }
 
   function onClick() {
+    const event = state.liked ? "like.delete" : "like.create";
+    clientLog.info(`${event}.click`, { postId });
     startTransition(async () => {
       setOptimistic({ liked: !state.liked, likeCount: state.likeCount + (state.liked ? -1 : 1) });
-      const result = await toggleLike(postId);
-      if ("error" in result) window.alert(result.error);
+      try {
+        const result = await toggleLike(postId);
+        if ("error" in result) {
+          clientLog.warn(`${event}.fail`, { postId, message: result.error });
+          window.alert(result.error);
+        }
+      } catch (error) {
+        clientLog.error(`${event}.fail`, error, { postId });
+        window.alert("처리하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+      }
     });
   }
 

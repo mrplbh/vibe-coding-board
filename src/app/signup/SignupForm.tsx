@@ -4,11 +4,17 @@ import { useActionState } from "react";
 import PasswordInput from "@/components/PasswordInput";
 import SubmitButton from "@/components/SubmitButton";
 import styles from "@/components/form.module.css";
-import { initialFormState } from "@/lib/form-state";
+import { initialFormState, type FormState } from "@/lib/form-state";
+import { clientLog } from "@/lib/logger.client";
 import { signup } from "./actions";
 
 export default function SignupForm() {
-  const [state, action] = useActionState(signup, initialFormState);
+  const [state, action] = useActionState(async (prev: FormState, formData: FormData) => {
+    clientLog.info("auth.signup.submit");
+    const result = await signup(prev, formData);
+    if (result.error) clientLog.warn("auth.signup.fail", { message: result.error });
+    return result;
+  }, initialFormState);
 
   return (
     <form action={action} className={styles.form}>

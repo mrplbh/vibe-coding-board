@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { logout } from "@/app/actions";
 import { getCurrentMemberOrNull } from "@/lib/auth";
+import LogoutButton from "./LogoutButton";
 import styles from "./header.module.css";
 
 // 로그인 상태는 접속할 때마다 달라지므로 이 부분만 Suspense 안에서 읽는다.
@@ -25,9 +25,7 @@ async function UserMenu() {
       </span>
       {member.isAdmin && <Link href="/admin" className={styles.link}>관리자</Link>}
       <Link href="/posts/new" className={styles.button}>글쓰기</Link>
-      <form action={logout}>
-        <button type="submit" className={styles.link}>로그아웃</button>
-      </form>
+      <LogoutButton className={styles.link} />
     </nav>
   );
 }

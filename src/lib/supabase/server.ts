@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
+import { logServer } from "@/lib/logger.server";
 
 // 로그인(인증) 전용 Supabase 클라이언트. 데이터 조회에는 쓰지 않는다.
 export function getSupabaseEnv() {
@@ -30,7 +31,16 @@ export async function createSupabaseServerClient() {
             cookieStore.set(name, value, options),
           );
         } catch {
-          // 서버 컴포넌트에서는 쿠키를 쓸 수 없다. 세션 갱신은 proxy.ts가 맡는다.
+          // 서버 컴포넌트에서는 쿠키를 쓸 수 없다. 세션 갱신은 proxy.ts가 맡으므로 정상 경로다.
+          logServer({
+            level: "debug",
+            side: "server",
+            event: "auth.cookie.skip",
+            requestId: "unknown",
+            actorId: null,
+            path: "",
+            meta: { count: cookiesToSet.length, reason: "server_component" },
+          });
         }
       },
     },

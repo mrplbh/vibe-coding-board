@@ -10,6 +10,8 @@ import {
   type AttachmentInput,
   type AttachmentKind,
 } from "@/lib/attachment-options";
+import { FILE_NAME_MAX, truncate } from "@/lib/log-format";
+import { clientLog } from "@/lib/logger.client";
 import styles from "./attachments.module.css";
 
 type Item = AttachmentInput & { key: string; status: "uploading" | "done" | "error"; progress: number; message?: string };
@@ -56,16 +58,25 @@ export default function AttachmentPicker({
     const picked = Array.from(files);
     const problems: string[] = [];
     const accepted: File[] = [];
+    const fileMeta = (file: File) => ({
+      kind,
+      fileName: truncate(file.name, FILE_NAME_MAX),
+      contentType: file.type || "application/octet-stream",
+      sizeBytes: file.size,
+    });
     for (const file of picked) {
       if (current + accepted.length >= rules.maxCount) {
+        clientLog.warn("upload.file.reject", { ...fileMeta(file), reason: "too_many", limitCount: rules.maxCount });
         problems.push(`${rules.label}는 최대 ${rules.maxCount}개까지예요.`);
         break;
       }
       if (file.size > rules.maxBytes) {
+        clientLog.warn("upload.file.reject", { ...fileMeta(file), reason: "too_large", limitBytes: rules.maxBytes });
         problems.push(`${file.name}: ${formatBytes(rules.maxBytes)} 이하만 올릴 수 있어요.`);
         continue;
       }
       if (kind === "image" && !IMAGE_TYPES.includes(file.type)) {
+        clientLog.warn("upload.file.reject", { ...fileMeta(file), reason: "unsupported_type" });
         problems.push(`${file.name}: JPG·PNG·GIF·WEBP 이미지만 올릴 수 있어요.`);
         continue;
       }
@@ -78,6 +89,8 @@ export default function AttachmentPicker({
       const contentType = file.type || "application/octet-stream";
       const item: Item = { key, kind, url: "", pathname: "", fileName: file.name, contentType, size: file.size, status: "uploading", progress: 0 };
       setItems((list) => [...list, item]);
+      const started = Date.now();
+      clientLog.info("upload.file.start", fileMeta(file));
       upload(blobPath(file), file, {
         access: "public",
         handleUploadUrl: "/api/upload",
@@ -85,10 +98,14 @@ export default function AttachmentPicker({
         contentType,
         onUploadProgress: ({ percentage }) => update(key, { progress: Math.round(percentage) }),
       })
-        .then((blob) => update(key, { status: "done", progress: 100, url: blob.url, pathname: blob.pathname }))
-        .catch((error: unknown) =>
-          update(key, { status: "error", message: error instanceof Error ? error.message : "업로드하지 못했어요." }),
-        );
+        .then((blob) => {
+          clientLog.info("upload.file.done", { ...fileMeta(file), durationMs: Date.now() - started, pathname: blob.pathname });
+          update(key, { status: "done", progress: 100, url: blob.url, pathname: blob.pathname });
+        })
+        .catch((error: unknown) => {
+          clientLog.error("upload.file.fail", error, { ...fileMeta(file), durationMs: Date.now() - started });
+          update(key, { status: "error", message: error instanceof Error ? error.message : "업로드하지 못했어요." });
+        });
     }
   }
 

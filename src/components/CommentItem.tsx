@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { deleteComment, updateComment } from "@/app/comments/actions";
 import { initialFormState, type FormState } from "@/lib/form-state";
+import { clientLog } from "@/lib/logger.client";
 import SubmitButton from "./SubmitButton";
 import actionStyles from "./post-actions.module.css";
 import styles from "./comments.module.css";
@@ -33,8 +34,10 @@ export default function CommentItem({
 }) {
   const [editing, setEditing] = useState(false);
   const [state, formAction] = useActionState(async (prev: FormState, formData: FormData) => {
+    clientLog.info("comment.update.submit", { commentId: comment.id });
     const result = await updateComment(comment.id, prev, formData);
-    if (!result.error) setEditing(false);
+    if (result.error) clientLog.warn("comment.update.fail", { commentId: comment.id, message: result.error });
+    else setEditing(false);
     return result;
   }, initialFormState);
 
@@ -59,7 +62,11 @@ export default function CommentItem({
               <form
                 action={deleteComment}
                 onSubmit={(event) => {
-                  if (!window.confirm("이 댓글을 삭제할까요? 되돌릴 수 없어요.")) event.preventDefault();
+                  if (!window.confirm("이 댓글을 삭제할까요? 되돌릴 수 없어요.")) {
+                    event.preventDefault();
+                    return;
+                  }
+                  clientLog.info("comment.delete.submit", { commentId: comment.id });
                 }}
               >
                 <input type="hidden" name="commentId" value={comment.id} />

@@ -8,9 +8,13 @@ import styles from "./form.module.css";
 import { initialFormState, type FormState } from "@/lib/form-state";
 import { CATEGORIES } from "@/lib/list-query";
 import type { AttachmentInput } from "@/lib/attachment-options";
+import { clientLog } from "@/lib/logger.client";
 
 type Props = {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
+  // 로그 이벤트 이름에 쓴다: post.create.submit / post.update.submit
+  mode: "create" | "update";
+  postId?: number;
   submitLabel: string;
   pendingLabel: string;
   isAdmin: boolean;
@@ -25,7 +29,9 @@ function parseAttachments(raw: string | undefined, fallback: AttachmentInput[]) 
   try {
     const list = JSON.parse(raw);
     return Array.isArray(list) ? (list as AttachmentInput[]) : fallback;
-  } catch {
+  } catch (error) {
+    // 기본값(처음 목록)으로 대체한다.
+    clientLog.warn("post.attachments.parse", { reason: "invalid_json", errorName: (error as Error).name });
     return fallback;
   }
 }
@@ -33,6 +39,8 @@ function parseAttachments(raw: string | undefined, fallback: AttachmentInput[]) 
 // 글쓰기와 글 수정에서 함께 쓰는 입력 폼
 export default function PostForm({
   action,
+  mode,
+  postId,
   submitLabel,
   pendingLabel,
   isAdmin,
@@ -41,7 +49,26 @@ export default function PostForm({
   defaultContent = "",
   defaultAttachments = [],
 }: Props) {
-  const [state, formAction] = useActionState(action, initialFormState);
+  const [state, formAction] = useActionState(async (prev: FormState, formData: FormData) => {
+    let attachmentCount = 0;
+    try {
+      const list = JSON.parse(String(formData.get("attachments") ?? "[]"));
+      attachmentCount = Array.isArray(list) ? list.length : 0;
+    } catch (error) {
+      clientLog.warn("post.attachments.parse", { reason: "invalid_json", errorName: (error as Error).name });
+    }
+    const meta = {
+      postId: postId ?? null,
+      category: String(formData.get("category") ?? ""),
+      titleLength: String(formData.get("title") ?? "").trim().length,
+      contentLength: String(formData.get("content") ?? "").trim().length,
+      attachmentCount,
+    };
+    clientLog.info(`post.${mode}.submit`, meta);
+    const result = await action(prev, formData);
+    if (result.error) clientLog.warn(`post.${mode}.fail`, { ...meta, message: result.error });
+    return result;
+  }, initialFormState);
   // 파일을 올리는 중에는 등록 버튼을 막는다.
   const [uploading, setUploading] = useState(false);
   const attachments = parseAttachments(state.values?.attachments, defaultAttachments);

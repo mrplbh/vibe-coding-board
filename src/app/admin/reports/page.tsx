@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import AdminNav from "@/components/AdminNav";
 import Pager from "@/components/Pager";
 import ReportHandleButtons from "@/components/ReportHandleButtons";
-import { getCurrentMemberOrNull } from "@/lib/auth";
+import { createRequestLogger } from "@/lib/logger.server";
 import { PAGE_SIZE_OPTIONS } from "@/lib/list-query";
 import { REPORT_STATUSES, buildReportHref, parseReportQuery, reasonLabel, reportStatusLabel } from "@/lib/report-options";
 import { getAdminReports, getRecentHideHistories } from "@/lib/reports";
@@ -24,8 +24,11 @@ const STATUS_CLASS: Record<string, string> = {
 };
 
 async function Reports({ searchParams }: { searchParams: PageProps<"/admin/reports">["searchParams"] }) {
-  const member = await getCurrentMemberOrNull();
-  if (!member?.isAdmin) redirect("/");
+  const log = await createRequestLogger({ path: "/admin/reports" });
+  if (!log.member?.isAdmin) {
+    log.warn("admin.access.reject", { reason: log.member ? "not_admin" : "login_required", method: "GET" });
+    redirect("/");
+  }
 
   const query = parseReportQuery(await searchParams);
   const [{ reports, total, totalPages, pendingCount }, histories] = await Promise.all([
