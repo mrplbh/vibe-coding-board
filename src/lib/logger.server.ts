@@ -1,5 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
+import { connection } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 import {
   cleanMeta,
@@ -66,6 +67,9 @@ export async function createRequestLogger({
 }): Promise<RequestLogger> {
   // 요청 정보를 먼저 읽는다. (Cache Components는 요청 정보를 읽기 전에 현재 시각을 읽으면 미리 그리기를 막는다)
   const headerList = await headers();
+  // 요청 시점에만 실행되도록 표시한다. (요청 번호 헤더가 없는 로컬에서 crypto.randomUUID()를
+  // 미리 그리기 중에 부르면 Cache Components가 막으므로, 그 전에 요청 시점으로 넘긴다)
+  await connection();
   // 처리 시간 측정용. 시각이 아니라 경과 시간만 쓰므로 performance.now()를 쓴다.
   const started = performance.now();
   const requestId = requestIdFrom((name) => headerList.get(name));

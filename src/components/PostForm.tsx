@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useState, type FormEvent } from "react";
 import AttachmentPicker from "./AttachmentPicker";
 import SubmitButton from "./SubmitButton";
 import styles from "./form.module.css";
@@ -34,6 +34,16 @@ function parseAttachments(raw: string | undefined, fallback: AttachmentInput[]) 
     clientLog.warn("post.attachments.parse", { reason: "invalid_json", errorName: (error as Error).name });
     return fallback;
   }
+}
+
+// 서버로 보내기 전에 브라우저에서 먼저 막는 검사(1차 방어). 서버 검사(validatePost)는 그대로 둔다.
+// required 속성은 빈칸만 막고 공백·줄바꿈만 넣은 값은 통과시키므로, 앞뒤 공백을 뺀 길이로 다시 확인한다.
+function checkRequired(form: HTMLFormElement) {
+  const title = form.elements.namedItem("title") as HTMLInputElement;
+  const content = form.elements.namedItem("content") as HTMLTextAreaElement;
+  if (!title.value.trim()) return { field: title, code: "title_empty", message: "제목을 입력해 주세요." };
+  if (!content.value.trim()) return { field: content, code: "content_empty", message: "내용을 입력해 주세요." };
+  return null;
 }
 
 // 글쓰기와 글 수정에서 함께 쓰는 입력 폼
@@ -71,14 +81,36 @@ export default function PostForm({
   }, initialFormState);
   // 파일을 올리는 중에는 등록 버튼을 막는다.
   const [uploading, setUploading] = useState(false);
+  // 브라우저 검사에서 걸린 안내 문구. 고치려고 다시 입력하면 지운다.
+  const [clientError, setClientError] = useState<string | null>(null);
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    const problem = checkRequired(event.currentTarget);
+    if (!problem) {
+      setClientError(null);
+      return;
+    }
+    // 요청을 보내지 않는다.
+    event.preventDefault();
+    setClientError(problem.message);
+    problem.field.focus();
+    clientLog.warn(`post.${mode}.reject`, {
+      reason: problem.code,
+      postId: postId ?? null,
+      titleLength: (event.currentTarget.elements.namedItem("title") as HTMLInputElement).value.trim().length,
+      contentLength: (event.currentTarget.elements.namedItem("content") as HTMLTextAreaElement).value.trim().length,
+    });
+  }
+
+  const errorMessage = clientError ?? state.error;
   const attachments = parseAttachments(state.values?.attachments, defaultAttachments);
   const category = state.values?.category ?? defaultCategory;
   // 공지는 관리자만 고를 수 있다. (이미 공지인 글은 그대로 보여 준다)
   const options = CATEGORIES.filter((c) => c.value !== "notice" || isAdmin || category === "notice");
 
   return (
-    <form action={formAction} className={styles.form}>
-      {state.error && <p className={styles.error} role="alert">{state.error}</p>}
+    <form action={formAction} onSubmit={onSubmit} onInput={() => clientError && setClientError(null)} className={styles.form}>
+      {errorMessage && <p className={styles.error} role="alert">{errorMessage}</p>}
       <label className={styles.field}>
         분류
         <select name="category" defaultValue={category} key={category} required>
