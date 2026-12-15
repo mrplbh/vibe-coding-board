@@ -12,6 +12,9 @@ export default function LoginPage() {
       <p className={styles.lead}>가입한 이메일과 비밀번호를 입력하세요.</p>
       <LoginForm />
       <p className={styles.switch}>
+        <Link href="/forgot-password">비밀번호를 잊으셨나요?</Link>
+      </p>
+      <p className={styles.switch}>
         아직 회원이 아니신가요? <Link href="/signup">회원가입</Link>
       </p>
     </main>

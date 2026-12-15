@@ -138,3 +138,22 @@ model PostAttachment {
   @@index([postId, kind, sortOrder], map: "post_attachments_post_id_idx")
   @@map("post_attachments")
 }
+
+// 이메일 인증코드(회원가입·비밀번호 재설정). 코드는 원문이 아니라 해시(code_hash)만 저장한다.
+// purpose: signup · reset (DB check 제약) / 확인을 마치면 verified_at과 verify_token_hash가 채워지고,
+// 가입·재설정에 한 번 쓰면 consumed_at이 채워진다.
+model EmailVerification {
+  id              BigInt    @id @default(autoincrement())
+  email           String
+  purpose         String
+  codeHash        String    @map("code_hash")
+  attempts        Int       @default(0)
+  expiresAt       DateTime  @map("expires_at") @db.Timestamptz(6)
+  verifiedAt      DateTime? @map("verified_at") @db.Timestamptz(6)
+  verifyTokenHash String?   @map("verify_token_hash")
+  consumedAt      DateTime? @map("consumed_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([email, purpose, createdAt(sort: Desc)], map: "email_verifications_email_purpose_created_at_idx")
+  @@map("email_verifications")
+}

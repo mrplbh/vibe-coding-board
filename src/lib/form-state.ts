@@ -4,6 +4,8 @@ export type FormState = {
   message?: string;
   // 오류가 났을 때 입력한 내용을 다시 채워 넣기 위한 값 (비밀번호는 담지 않는다)
   values?: Record<string, string>;
+  // 여러 단계로 된 폼(이메일 인증)에서 이번 단계가 끝났는지 알려 준다.
+  done?: boolean;
 };
 
 export const initialFormState: FormState = {};
